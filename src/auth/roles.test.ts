@@ -4,7 +4,7 @@ import { canAccess, canDecide, canOperate, canWrite, creatableRoles, navFor } fr
 describe('role access map', () => {
   it('gives the admin every page', () => {
     expect(navFor('SUPER_ADMIN').map((n) => n.area)).toEqual([
-      'dashboard', 'warehouses', 'zones', 'slots', 'clients', 'gate', 'receipts',
+      'dashboard', 'warehouses', 'clients', 'gate', 'receipts',
       'stock', 'dispatch', 'challans', 'users',
       'invoices', 'ledger', 'rates', 'billingSettings',
       'advice',

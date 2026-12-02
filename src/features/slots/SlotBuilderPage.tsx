@@ -111,7 +111,7 @@ function SlotList({ zoneId, writable, brigadeNames }: { zoneId: string; writable
   )
 }
 
-export function SlotBuilderPage() {
+export function SlotBuilderPage({ warehouseId: lockedWarehouseId, embedded = false }: { warehouseId?: string; embedded?: boolean } = {}) {
   const { t } = useTranslation()
   const { profile } = useAuth()
   const writable = canWrite(profile?.role, 'slots')
@@ -121,16 +121,17 @@ export function SlotBuilderPage() {
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<SlotBuilderInput, unknown, SlotBuilderOutput>({
     resolver: zodResolver(slotBuilderSchema),
-    defaultValues: { warehouse_id: '', zone_id: '', brigade_type_id: '', aisles: '10', racks: '5', levels: '2' },
+    defaultValues: { warehouse_id: lockedWarehouseId ?? '', zone_id: '', brigade_type_id: '', aisles: '10', racks: '5', levels: '2' },
   })
-  const warehouseId = watch('warehouse_id')
+  const warehouseId = lockedWarehouseId || watch('warehouse_id')
   const zoneId = watch('zone_id')
   const zones = useZones(warehouseId || undefined)
 
-  // sensible defaults: single warehouse, default brigade type
+  // sensible defaults: locked or single warehouse, default brigade type
   useEffect(() => {
-    if (!warehouseId && warehouses.data?.length === 1) setValue('warehouse_id', warehouses.data[0].id)
-  }, [warehouses.data, warehouseId, setValue])
+    if (lockedWarehouseId) setValue('warehouse_id', lockedWarehouseId)
+    else if (!warehouseId && warehouses.data?.length === 1) setValue('warehouse_id', warehouses.data[0].id)
+  }, [lockedWarehouseId, warehouses.data, warehouseId, setValue])
   useEffect(() => {
     const def = brigadeTypes.data?.find((b) => b.is_default && b.is_active)
     if (def && !watch('brigade_type_id')) setValue('brigade_type_id', def.id)
@@ -178,16 +179,20 @@ export function SlotBuilderPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('slots.title')} subtitle={!writable ? t('common.readOnly') : undefined} />
+      {!embedded && <PageHeader title={t('slots.title')} subtitle={!writable ? t('common.readOnly') : undefined} />}
       <Card className="p-4">
         <form onSubmit={handleSubmit((v) => build.mutate(v))} noValidate className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <Field label={t('common.warehouse')} htmlFor="sb-wh" error={errors.warehouse_id?.message}>
-              <Select id="sb-wh" {...register('warehouse_id')}>
-                <option value="">{t('common.select')}</option>
-                {warehouses.data?.map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
-              </Select>
-            </Field>
+          <div className={`grid gap-4 ${lockedWarehouseId ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
+            {lockedWarehouseId ? (
+              <input type="hidden" {...register('warehouse_id')} />
+            ) : (
+              <Field label={t('common.warehouse')} htmlFor="sb-wh" error={errors.warehouse_id?.message}>
+                <Select id="sb-wh" {...register('warehouse_id')}>
+                  <option value="">{t('common.select')}</option>
+                  {warehouses.data?.map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
+                </Select>
+              </Field>
+            )}
             <Field label={t('common.zone')} htmlFor="sb-zone" error={errors.zone_id?.message}>
               <Select id="sb-zone" {...register('zone_id')}>
                 <option value="">{t('common.select')}</option>

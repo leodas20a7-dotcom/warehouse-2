@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { MapPin, Pencil, Plus, Power } from 'lucide-react'
+import { ArrowRight, MapPin, Pencil, Plus, Power } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useAuth } from '../../auth/AuthProvider'
 import { canWrite } from '../../auth/roles'
@@ -23,6 +24,7 @@ export function WarehousesPage() {
   const { t, i18n } = useTranslation()
   const { profile } = useAuth()
   const writable = canWrite(profile?.role, 'warehouses')
+  const navigate = useNavigate()
   const qc = useQueryClient()
   const list = useWarehouses()
   const [search, setSearch] = useState('')
@@ -33,17 +35,21 @@ export function WarehousesPage() {
   const save = useMutation({
     mutationFn: async (v: WarehouseFormOutput) => {
       const payload = toPayload(v)
-      const res =
-        editing && editing !== 'new'
-          ? await supabase.from('warehouses').update(payload).eq('id', editing.id)
-          : await supabase.from('warehouses').insert(payload)
+      if (editing && editing !== 'new') {
+        const res = await supabase.from('warehouses').update(payload).eq('id', editing.id)
+        if (res.error) throw res.error
+        return null
+      }
+      const res = await supabase.from('warehouses').insert(payload).select('id').single()
       if (res.error) throw res.error
+      return res.data.id
     },
-    onSuccess: () => {
+    onSuccess: (createdId) => {
       toast.success(editing === 'new' ? t('warehouses.added') : t('warehouses.updated'))
       setEditing(null)
       void qc.invalidateQueries({ queryKey: qk.warehouses })
       void qc.invalidateQueries({ queryKey: qk.summary })
+      if (createdId) navigate(`/warehouses/${createdId}`)
     },
     onError: async (e) => toast.error(await errorMessage(e)),
   })
@@ -71,8 +77,8 @@ export function WarehousesPage() {
 
   const columns = useMemo<ColumnDef<Warehouse>[]>(
     () => [
-      { accessorKey: 'code', header: t('common.code'), cell: (c) => <span className="font-mono">{c.getValue<string>()}</span> },
-      { accessorKey: 'name', header: t('common.name'), cell: (c) => <span className="font-medium">{c.getValue<string>()}</span> },
+      { accessorKey: 'code', header: t('common.code'), cell: (c) => <Link to={`/warehouses/${c.row.original.id}`} className="font-mono text-brand-700 hover:underline">{c.getValue<string>()}</Link> },
+      { accessorKey: 'name', header: t('common.name'), cell: (c) => <Link to={`/warehouses/${c.row.original.id}`} className="font-medium text-brand-700 hover:underline">{c.getValue<string>()}</Link> },
       {
         id: 'place',
         header: t('warehouses.location'),
@@ -123,6 +129,11 @@ export function WarehousesPage() {
               header: t('common.actions'),
               cell: ({ row }) => (
                 <div className="flex gap-1">
+                  <Link to={`/warehouses/${row.original.id}`}>
+                    <Button size="sm" variant="secondary" icon={<ArrowRight className="h-4 w-4" />}>
+                      Manage
+                    </Button>
+                  </Link>
                   <Button size="sm" variant="ghost" icon={<Pencil className="h-4 w-4" />} onClick={() => setEditing(row.original)}>
                     {t('common.edit')}
                   </Button>

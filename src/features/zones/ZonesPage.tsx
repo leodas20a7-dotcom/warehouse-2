@@ -96,13 +96,14 @@ function ZoneForm({
   )
 }
 
-export function ZonesPage() {
+export function ZonesPage({ warehouseId: lockedWarehouseId, embedded = false }: { warehouseId?: string; embedded?: boolean } = {}) {
   const { t } = useTranslation()
   const { profile } = useAuth()
   const writable = canWrite(profile?.role, 'zones')
   const qc = useQueryClient()
   const warehouses = useWarehouses()
-  const [warehouseId, setWarehouseId] = useState('')
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState('')
+  const warehouseId = lockedWarehouseId ?? selectedWarehouseId
   const [typeFilter, setTypeFilter] = useState('')
   const [search, setSearch] = useState('')
   const zones = useZones(warehouseId || undefined)
@@ -150,7 +151,7 @@ export function ZonesPage() {
 
   const columns = useMemo<ColumnDef<Zone>[]>(
     () => [
-      { id: 'warehouse', header: t('common.warehouse'), accessorFn: (z) => whName.get(z.warehouse_id) ?? '' },
+      ...(!lockedWarehouseId ? [{ id: 'warehouse', header: t('common.warehouse'), accessorFn: (z: Zone) => whName.get(z.warehouse_id) ?? '' } satisfies ColumnDef<Zone>] : []),
       { accessorKey: 'name', header: t('common.name') },
       {
         accessorKey: 'storage_type',
@@ -173,27 +174,36 @@ export function ZonesPage() {
           ]
         : []),
     ],
-    [t, whName, writable],
+    [t, whName, writable, lockedWarehouseId],
   )
 
   return (
     <div>
-      <PageHeader
-        title={t('zones.title')}
-        subtitle={!writable ? t('common.readOnly') : undefined}
-        actions={writable && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setEditing('new')}>{t('zones.add')}</Button>}
-      />
+      {!embedded && (
+        <PageHeader
+          title={t('zones.title')}
+          subtitle={!writable ? t('common.readOnly') : undefined}
+          actions={writable && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setEditing('new')}>{t('zones.add')}</Button>}
+        />
+      )}
       <Card>
         <Toolbar>
-          <Select aria-label={t('common.warehouse')} value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="sm:w-64">
-            <option value="">{t('dashboard.allWarehouses')}</option>
-            {warehouses.data?.map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
-          </Select>
+          {!lockedWarehouseId && (
+            <Select aria-label={t('common.warehouse')} value={warehouseId} onChange={(e) => setSelectedWarehouseId(e.target.value)} className="sm:w-64">
+              <option value="">{t('dashboard.allWarehouses')}</option>
+              {warehouses.data?.map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
+            </Select>
+          )}
           <Select aria-label={t('zones.storageType')} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="sm:w-48">
             <option value="">{t('common.all')}</option>
             {Constants.public.Enums.storage_type.map((s) => <option key={s} value={s}>{t(`storageType.${s}`)}</option>)}
           </Select>
           <Input placeholder={t('common.search')} value={search} onChange={(e) => setSearch(e.target.value)} className="sm:w-64" aria-label={t('common.search')} />
+          {embedded && writable && (
+            <div className="ml-auto">
+              <Button icon={<Plus className="h-4 w-4" />} onClick={() => setEditing('new')}>{t('zones.add')}</Button>
+            </div>
+          )}
         </Toolbar>
         <DataTable
           data={data}
@@ -202,14 +212,14 @@ export function ZonesPage() {
           error={zones.error ? t('common.error') : null}
           onRetry={() => zones.refetch()}
           search={search}
-          filtered={!!typeFilter || !!warehouseId}
+          filtered={!!typeFilter || (!lockedWarehouseId && !!warehouseId)}
         />
       </Card>
       {editing && (
         <ZoneForm
           title={editing === 'new' ? t('zones.add') : t('zones.edit')}
           initial={editing === 'new' ? emptyZone(warehouseId || (warehouses.data?.length === 1 ? warehouses.data[0].id : '')) : zoneToForm(editing)}
-          lockWarehouse={editing !== 'new'}
+          lockWarehouse={!!lockedWarehouseId || editing !== 'new'}
           saving={save.isPending}
           onClose={() => setEditing(null)}
           onSubmit={(v) => save.mutate(v)}

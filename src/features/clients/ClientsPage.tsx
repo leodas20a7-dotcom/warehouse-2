@@ -24,7 +24,7 @@ import { clientSchema, clientToForm, emptyClient, type ClientFormInput, type Cli
 
 const TONE = { ACTIVE: 'green', ON_HOLD: 'amber', INACTIVE: 'gray' } as const
 
-function ClientForm({ initial, title, saving, onClose, onSubmit }: {
+export function ClientForm({ initial, title, saving, onClose, onSubmit }: {
   initial: ClientFormInput; title: string; saving: boolean; onClose: () => void; onSubmit: (v: ClientFormOutput) => void
 }) {
   const { t } = useTranslation()

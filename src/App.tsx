@@ -14,6 +14,7 @@ import { useAuth } from './auth/AuthProvider'
 // feature pages are code-split
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const WarehousesPage = lazy(() => import('./features/warehouses/WarehousesPage').then((m) => ({ default: m.WarehousesPage })))
+const WarehouseDetailPage = lazy(() => import('./features/warehouses/WarehouseDetailPage').then((m) => ({ default: m.WarehouseDetailPage })))
 const ZonesPage = lazy(() => import('./features/zones/ZonesPage').then((m) => ({ default: m.ZonesPage })))
 const SlotBuilderPage = lazy(() => import('./features/slots/SlotBuilderPage').then((m) => ({ default: m.SlotBuilderPage })))
 const UsersPage = lazy(() => import('./features/users/UsersPage').then((m) => ({ default: m.UsersPage })))
@@ -55,6 +56,7 @@ export function AppRoutes() {
           <Route element={<AppLayout />}>
             <Route index element={<HomeRoute />} />
             <Route path="warehouses" element={<RequireArea area="warehouses"><WarehousesPage /></RequireArea>} />
+            <Route path="warehouses/:id" element={<RequireArea area="warehouses"><WarehouseDetailPage /></RequireArea>} />
             <Route path="zones" element={<RequireArea area="zones"><ZonesPage /></RequireArea>} />
             <Route path="slots" element={<RequireArea area="slots"><SlotBuilderPage /></RequireArea>} />
             <Route path="users" element={<RequireArea area="users"><UsersPage /></RequireArea>} />

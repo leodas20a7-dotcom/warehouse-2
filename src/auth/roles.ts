@@ -96,8 +96,6 @@ export const NAV_ITEMS: { area: Area; path: string; labelKey: string }[] = [
   { area: 'dashboard', path: '/', labelKey: 'nav.dashboard' },
   { area: 'portal', path: '/', labelKey: 'nav.home' },
   { area: 'warehouses', path: '/warehouses', labelKey: 'nav.warehouses' },
-  { area: 'zones', path: '/zones', labelKey: 'nav.zones' },
-  { area: 'slots', path: '/slots', labelKey: 'nav.slots' },
   { area: 'clients', path: '/clients', labelKey: 'nav.clients' },
   { area: 'gate', path: '/gate', labelKey: 'nav.gate' },
   { area: 'receipts', path: '/receipts', labelKey: 'nav.receipts' },
