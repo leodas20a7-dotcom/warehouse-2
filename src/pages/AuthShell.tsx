@@ -12,6 +12,11 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
         className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,49,95,0.07),transparent_55%)]"
         aria-hidden
       />
+      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+        <div className="rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 shadow-[var(--shadow-card)]">
+          <LanguageSwitch />
+        </div>
+      </div>
       <div className="relative w-full max-w-md rounded-[20px] border border-[#E5E7EB] bg-white p-7 shadow-[var(--shadow-float)] sm:p-9">
         <div className="mb-6 flex items-start justify-between gap-3">
           <div>
@@ -25,11 +30,8 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
         <h1 className="mb-5 text-2xl font-extrabold tracking-tight text-[#17191F]">{title}</h1>
         {children}
       </div>
-      <div className="relative mt-5 flex flex-wrap items-center justify-center gap-3">
+      <div className="relative mt-5 flex flex-wrap items-center justify-center gap-3 empty:hidden">
         <InstallApp className="rounded-full border border-[#E5E7EB] bg-white shadow-[var(--shadow-card)]" />
-        <div className="rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 shadow-[var(--shadow-card)]">
-          <LanguageSwitch />
-        </div>
       </div>
     </div>
   )
