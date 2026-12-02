@@ -1,6 +1,6 @@
 {
-  "appId": "app.slott.wms",
-  "appName": "Slott",
+  "appId": "app.wareos.wms",
+  "appName": "WareOS",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

@@ -77,11 +77,11 @@ export function SupportWidget() {
 
           <div className="mt-4 space-y-2 border-t border-[#E5E7EB] pt-3.5 text-xs">
             <a
-              href="mailto:support@slott.app"
+              href="mailto:support@wareos.app"
               className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[#17191F] transition-colors hover:bg-[#F7F8FA]"
             >
               <Mail className="h-4 w-4 text-[#FF315F]" />
-              <span>support@slott.app</span>
+              <span>support@wareos.app</span>
             </a>
             <a
               href="tel:+919000000000"

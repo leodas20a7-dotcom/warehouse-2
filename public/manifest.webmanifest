@@ -1,7 +1,7 @@
 {
-  "name": "Slott",
-  "short_name": "Slott",
-  "description": "Slott: warehouse and cold storage operations, from gate to invoice.",
+  "name": "WareOS",
+  "short_name": "WareOS",
+  "description": "WareOS: warehouse operations, from gate to invoice.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
