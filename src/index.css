@@ -1,0 +1,41 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource/noto-sans-tamil/400.css";
+@import "@fontsource/noto-sans-tamil/600.css";
+@import "tailwindcss";
+
+@theme {
+  /* Modern light theme: crisp white surfaces, #F7F8FA sections, #17191F charcoal ink, and #FF315F neon pink accents */
+  --color-brand-50: #fff0f4;
+  --color-brand-100: #ffe0e8;
+  --color-brand-200: #ffc2d1;
+  --color-brand-500: #ff315f;
+  --color-brand-600: #ff315f;
+  --color-brand-700: #e6224f;
+  --color-brand-800: #c81943;
+  --color-ink: #17191f;
+  --color-muted: #78879a;
+  --color-frost: #f7f8fa;
+  --color-border: #e5e7eb;
+  --font-sans: "Plus Jakarta Sans", "Manrope", "Inter Variable", "Noto Sans Tamil", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Manrope", "Inter Variable", "Noto Sans Tamil", ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: 0 4px 20px -4px rgb(23 25 31 / 0.05), 0 1px 4px rgb(23 25 31 / 0.03);
+  --shadow-float: 0 14px 36px -10px rgb(23 25 31 / 0.10), 0 4px 12px -2px rgb(23 25 31 / 0.04);
+  --shadow-pink: 0 10px 26px -6px rgb(255 49 95 / 0.36);
+}
+
+html, body, #root { height: 100%; }
+body { background: #f7f8fa; color: #17191f; @apply antialiased; }
+.font-display { font-family: var(--font-display); }
+h1, h2 { font-family: var(--font-display); letter-spacing: -0.025em; color: #17191f; }
+@keyframes rail-pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.45 } }
+:focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* Printing: only the label sheet / document area is printed */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  .no-print { display: none !important; }
+  @page { margin: 8mm; }
+}

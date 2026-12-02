@@ -1,0 +1,12 @@
+{
+  "appId": "app.slott.wms",
+  "appName": "Slott",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "_note": "Android project lives in android/ (see docs/android.md)."
+}
