@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { Check, ChevronDown, Search } from 'lucide-react'
-import { Children, forwardRef, isValidElement, useEffect, useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { Children, forwardRef, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 const control =
@@ -86,6 +87,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   const [active, setActive] = useState(0)
   const [label, setLabel] = useState('')
   const root = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const menuRef = useRef<HTMLDivElement | null>(null)
+  const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null)
   const listId = useId()
 
   // keep the shown text in step with the real select (react-hook-form sets its value without events)
@@ -94,9 +98,41 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
     const text = el ? (el.selectedOptions[0]?.text ?? '') : ''
     if (text !== label) setLabel(text)
   })
+  useLayoutEffect(() => {
+    if (!open) { setMenuStyle(null); return }
+    const updatePos = () => {
+      const btn = triggerRef.current
+      if (!btn) return
+      const r = btn.getBoundingClientRect()
+      const width = Math.max(r.width, 192)
+      const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8))
+      const spaceBelow = window.innerHeight - r.bottom
+      const openUp = spaceBelow < 220 && r.top > spaceBelow
+      setMenuStyle(
+        openUp
+          ? { position: 'fixed', left, width, bottom: window.innerHeight - r.top + 6, zIndex: 9999 }
+          : { position: 'fixed', left, width, top: r.bottom + 6, zIndex: 9999 },
+      )
+    }
+    updatePos()
+    const onScroll = (e: Event) => {
+      if (menuRef.current && menuRef.current.contains(e.target as Node)) return
+      updatePos()
+    }
+    window.addEventListener('resize', updatePos)
+    window.addEventListener('scroll', onScroll, true)
+    return () => {
+      window.removeEventListener('resize', updatePos)
+      window.removeEventListener('scroll', onScroll, true)
+    }
+  }, [open])
   useEffect(() => {
     if (!open) return
-    const close = (e: MouseEvent) => { if (root.current && !root.current.contains(e.target as Node)) setOpen(false) }
+    const close = (e: MouseEvent) => {
+      const target = e.target as Node
+      if (root.current?.contains(target) || menuRef.current?.contains(target)) return
+      setOpen(false)
+    }
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
   }, [open])
@@ -125,6 +161,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
     <div ref={root} className="relative">
       <select ref={setRefs} className="sr-only" tabIndex={-1} aria-hidden {...props}>{children}</select>
       <button
+        ref={triggerRef}
         type="button"
         id={props.id}
         disabled={props.disabled}
@@ -145,8 +182,13 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
         <span className="truncate">{label || placeholder}</span>
         <ChevronDown className={clsx('h-4 w-4 shrink-0 text-[#78879A] transition-transform duration-150', open && 'rotate-180 text-[#FF315F]')} aria-hidden />
       </button>
-      {open && (
-        <div className="absolute z-50 mt-1.5 w-full min-w-48 overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white p-1.5 shadow-[var(--shadow-float)]">
+      {open && menuStyle && createPortal(
+        <div
+          ref={menuRef}
+          style={menuStyle}
+          onMouseDown={(e) => e.stopPropagation()}
+          className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white p-1.5 shadow-[var(--shadow-float)]"
+        >
           {searchable && (
             <div className="mb-1 flex items-center gap-2 rounded-xl bg-[#F7F8FA] px-3 py-2">
               <Search className="h-4 w-4 shrink-0 text-[#78879A]" aria-hidden />
@@ -209,7 +251,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
               <li className="px-3 py-3 text-center text-xs text-[#78879A]">{t('common.noMatches')}</li>
             )}
           </ul>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
