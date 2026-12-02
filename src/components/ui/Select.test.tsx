@@ -7,9 +7,11 @@ import { Select } from './Field'
 const many = ['C001 · Vikram Foods', 'C002 · hari', 'C003 · sakthi', 'C004 · lak foods', 'C005 · Delta Cold', 'C006 · Murugan Ice', 'C007 · Saravana', 'C008 · Anand Traders']
 
 describe('Select', () => {
-  it('stays a plain select for short lists', () => {
+  it('uses a custom dropdown without a search box for short lists', async () => {
     render(<Select aria-label="Status"><option value="">Select</option><option value="1">One</option><option value="2">Two</option></Select>)
-    expect(screen.getByRole('combobox', { name: 'Status' }).tagName).toBe('SELECT')
+    await userEvent.click(screen.getByRole('button', { name: /select/i }))
+    expect(screen.queryByPlaceholderText(/search/i)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('option')).toHaveLength(3)
   })
   it('gets a search box with suggestions for long lists and sets the real value', async () => {
     const seen: string[] = []

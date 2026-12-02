@@ -2,6 +2,7 @@ import { Languages } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { SUPPORTED_LANGUAGES } from '../../i18n'
 import { supabase } from '../../lib/supabase'
+import { Select } from '../ui/Field'
 
 export function LanguageSwitch({ userId }: { userId?: string }) {
   const { t, i18n } = useTranslation()
@@ -17,16 +18,16 @@ export function LanguageSwitch({ userId }: { userId?: string }) {
     <label className="flex items-center gap-1.5 text-sm text-[#78879A]">
       <Languages className="h-4 w-4 text-[#17191F]/70" aria-hidden />
       <span className="sr-only">{t('header.language')}</span>
-      <select
+      <Select
         aria-label={t('header.language')}
         value={current}
         onChange={(e) => change(e.target.value as 'en' | 'ta')}
-        className="rounded-full border border-[#E5E7EB] bg-[#F7F8FA] py-1 pl-2.5 pr-7 text-xs font-semibold text-[#17191F] transition-colors focus:border-[#FF315F] focus:outline-none"
+        className="!w-auto !rounded-full !bg-[#F7F8FA] !py-1 !pl-3 !pr-2.5 !text-xs !font-semibold !shadow-none"
       >
         {SUPPORTED_LANGUAGES.map((l) => (
           <option key={l.code} value={l.code}>{l.label}</option>
         ))}
-      </select>
+      </Select>
     </label>
   )
 }

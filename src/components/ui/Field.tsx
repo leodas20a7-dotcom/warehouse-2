@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ChevronsUpDown, Search } from 'lucide-react'
+import { Check, ChevronDown, Search } from 'lucide-react'
 import { Children, forwardRef, isValidElement, useEffect, useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -101,52 +101,116 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
     return () => document.removeEventListener('mousedown', close)
   }, [open])
 
-  if (!searchable) {
-    return (
-      <select ref={setRefs} className={clsx(control, 'pr-8', className)} {...props}>
-        {children}
-      </select>
-    )
-  }
-
-  const shown = opts.filter((o) => o.value !== '' && (q.trim() === '' || q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => o.label.toLowerCase().includes(w))))
+  const shown = opts.filter((o) => o.value !== '' && (!searchable || q.trim() === '' || q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => o.label.toLowerCase().includes(w))))
   const placeholder = opts.find((o) => o.value === '')?.label || t('common.select')
   const choose = (o: Opt) => {
     const el = inner.current
     if (el) { el.value = o.value; el.dispatchEvent(new Event('change', { bubbles: true })) }
     setLabel(o.label); setOpen(false); setQ('')
   }
-  const clear = () => { const el = inner.current; if (el) { el.value = ''; el.dispatchEvent(new Event('change', { bubbles: true })) } setLabel(''); setOpen(false) }
+  const clear = () => { const el = inner.current; if (el) { el.value = ''; el.dispatchEvent(new Event('change', { bubbles: true })) } setLabel(placeholder); setOpen(false); setQ('') }
   const hasEmpty = opts.some((o) => o.value === '')
-  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+  const onKey = (e: KeyboardEvent<HTMLElement>) => {
+    if (!open) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(true); setActive(0) }
+      return
+    }
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, shown.length - 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)) }
     else if (e.key === 'Enter') { e.preventDefault(); if (shown[active]) choose(shown[active]) }
-    else if (e.key === 'Escape') setOpen(false)
+    else if (e.key === 'Escape') { e.preventDefault(); setOpen(false) }
   }
+  const isPlaceholder = !label || (hasEmpty && label === placeholder && (!inner.current || inner.current.value === ''))
   return (
     <div ref={root} className="relative">
       <select ref={setRefs} className="sr-only" tabIndex={-1} aria-hidden {...props}>{children}</select>
-      <button type="button" id={props.id} disabled={props.disabled} aria-haspopup="listbox" aria-expanded={open} aria-controls={listId}
-        className={clsx(control, 'flex items-center justify-between pr-3 text-left', !label && 'text-slate-400', className)}
-        onClick={() => { setOpen(!open); setActive(0) }}>
-        <span className="truncate">{label || placeholder}</span><ChevronsUpDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+      <button
+        type="button"
+        id={props.id}
+        disabled={props.disabled}
+        aria-invalid={props['aria-invalid']}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        onKeyDown={!searchable ? onKey : undefined}
+        className={clsx(
+          control,
+          'flex items-center justify-between gap-2 pr-3 text-left',
+          open && 'border-[#FF315F] ring-2 ring-[#FF315F]/15',
+          isPlaceholder ? 'text-[#78879A]' : 'font-medium text-[#17191F]',
+          className,
+        )}
+        onClick={() => { setOpen(!open); setActive(0) }}
+      >
+        <span className="truncate">{label || placeholder}</span>
+        <ChevronDown className={clsx('h-4 w-4 shrink-0 text-[#78879A] transition-transform duration-150', open && 'rotate-180 text-[#FF315F]')} aria-hidden />
       </button>
       {open && (
-        <div className="absolute z-50 mt-1.5 w-full min-w-48 overflow-hidden rounded-[20px] border border-[#E5E7EB] bg-white shadow-[var(--shadow-float)]">
-          <div className="flex items-center gap-2 border-b border-[#E5E7EB] px-3.5 py-2.5"><Search className="h-4 w-4 text-[#78879A]" aria-hidden />
-            <input autoFocus role="combobox" aria-expanded aria-controls={listId} aria-label={t('common.search')} placeholder={t('common.search')} value={q}
-              onChange={(e) => { setQ(e.target.value); setActive(0) }} onKeyDown={onKey} className="w-full bg-transparent text-sm text-[#17191F] outline-none placeholder:text-[#78879A]" /></div>
-          <ul id={listId} role="listbox" className="max-h-60 overflow-y-auto py-1 text-sm">
-            {hasEmpty && q === '' && <li role="option" aria-selected={!label}><button type="button" className="block w-full px-3.5 py-2 text-left text-[#78879A] hover:bg-[#F7F8FA]" onClick={clear}>{placeholder}</button></li>}
-            {shown.map((o, i) => (
-              <li key={o.value} role="option" aria-selected={o.label === label}>
-                <button type="button" disabled={o.disabled} onMouseEnter={() => setActive(i)} onClick={() => choose(o)}
-                  className={clsx('block w-full px-3.5 py-2 text-left transition-colors', i === active ? 'bg-[#FFF0F4]' : '', o.label === label ? 'font-semibold text-[#FF315F]' : 'text-[#17191F]', o.disabled && 'opacity-50')}>{o.label}</button>
-              </li>))}
-            {shown.length === 0 && <li className="px-3 py-3 text-slate-500">{t('common.noMatches')}</li>}
+        <div className="absolute z-50 mt-1.5 w-full min-w-48 overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white p-1.5 shadow-[var(--shadow-float)]">
+          {searchable && (
+            <div className="mb-1 flex items-center gap-2 rounded-xl bg-[#F7F8FA] px-3 py-2">
+              <Search className="h-4 w-4 shrink-0 text-[#78879A]" aria-hidden />
+              <input
+                autoFocus
+                role="combobox"
+                aria-expanded
+                aria-controls={listId}
+                aria-label={t('common.search')}
+                placeholder={t('common.search')}
+                value={q}
+                onChange={(e) => { setQ(e.target.value); setActive(0) }}
+                onKeyDown={onKey}
+                className="w-full bg-transparent text-sm text-[#17191F] outline-none placeholder:text-[#78879A]"
+              />
+            </div>
+          )}
+          <ul id={listId} role="listbox" className="max-h-60 space-y-0.5 overflow-y-auto text-sm">
+            {hasEmpty && q === '' && (
+              <li role="option" aria-selected={isPlaceholder}>
+                <button
+                  type="button"
+                  className={clsx(
+                    'flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors',
+                    isPlaceholder ? 'bg-[#F7F8FA] font-medium text-[#17191F]' : 'text-[#78879A] hover:bg-[#F7F8FA]',
+                  )}
+                  onClick={clear}
+                >
+                  <span className="truncate">{placeholder}</span>
+                  {isPlaceholder && <Check className="h-4 w-4 shrink-0 text-[#FF315F]" aria-hidden />}
+                </button>
+              </li>
+            )}
+            {shown.map((o, i) => {
+              const selected = !isPlaceholder && o.label === label
+              return (
+                <li key={o.value} role="option" aria-selected={selected}>
+                  <button
+                    type="button"
+                    disabled={o.disabled}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => choose(o)}
+                    className={clsx(
+                      'flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors',
+                      selected
+                        ? 'bg-[#FFF0F4] font-semibold text-[#FF315F]'
+                        : i === active
+                          ? 'bg-[#F7F8FA] text-[#17191F]'
+                          : 'text-[#17191F] hover:bg-[#F7F8FA]',
+                      o.disabled && 'cursor-not-allowed opacity-50',
+                    )}
+                  >
+                    <span className="truncate">{o.label}</span>
+                    {selected && <Check className="h-4 w-4 shrink-0 text-[#FF315F]" aria-hidden />}
+                  </button>
+                </li>
+              )
+            })}
+            {shown.length === 0 && (
+              <li className="px-3 py-3 text-center text-xs text-[#78879A]">{t('common.noMatches')}</li>
+            )}
           </ul>
-        </div>)}
+        </div>
+      )}
     </div>
   )
 })
