@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { ArrowLeft, Boxes, Building, Grid3x3, KeyRound, Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, Boxes, Building, Grid3x3, KeyRound, Package, Pencil, Plus, Trash2, Truck, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useAuth } from '../../auth/AuthProvider'
-import { canWrite } from '../../auth/roles'
+import { canAccess, canWrite } from '../../auth/roles'
 import { Button } from '../../components/ui/Button'
 import { DataTable } from '../../components/ui/DataTable'
 import { Field, Input, Select } from '../../components/ui/Field'
@@ -20,11 +20,15 @@ import { ClientForm } from '../clients/ClientsPage'
 import { ClientLoginDialog } from '../clients/ClientLoginDialog'
 import { CompaniesDialog } from '../clients/CompaniesDialog'
 import { clientToForm, emptyClient, type ClientFormOutput } from '../clients/schema'
+import { GatePage } from '../gate/GatePage'
 import { qk, useClients, useWarehouses } from '../shared/queries'
 import { SlotBuilderPage } from '../slots/SlotBuilderPage'
+import { StockPage } from '../stock/StockPage'
 import { ZonesPage } from '../zones/ZonesPage'
+import { toFormValues, toPayload, type WarehouseFormOutput } from './schema'
+import { WarehouseForm } from './WarehouseForm'
 
-type Tab = 'zones' | 'slots' | 'clients'
+type Tab = 'zones' | 'slots' | 'clients' | 'stock' | 'gate'
 const CLIENT_TONE = { ACTIVE: 'green', ON_HOLD: 'amber', INACTIVE: 'gray' } as const
 
 type UntypedClientWarehouses = {
@@ -228,8 +232,27 @@ function WarehouseClientsTab({ warehouseId }: { warehouseId: string }) {
 export function WarehouseDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { t } = useTranslation()
+  const { profile } = useAuth()
+  const writable = canWrite(profile?.role, 'warehouses')
+  const qc = useQueryClient()
   const warehouses = useWarehouses()
   const [tab, setTab] = useState<Tab>('zones')
+  const [editingWarehouse, setEditingWarehouse] = useState(false)
+
+  const saveWarehouse = useMutation({
+    mutationFn: async (v: WarehouseFormOutput) => {
+      if (!id) return
+      const { error } = await supabase.from('warehouses').update(toPayload(v)).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      toast.success(t('warehouses.updated'))
+      setEditingWarehouse(false)
+      void qc.invalidateQueries({ queryKey: qk.warehouses })
+      void qc.invalidateQueries({ queryKey: qk.summary })
+    },
+    onError: async (e) => toast.error(await errorMessage(e)),
+  })
 
   if (warehouses.isPending) return <FullPageSpinner />
   if (warehouses.error) return <ErrorState message={t('common.error')} onRetry={() => warehouses.refetch()} retryLabel={t('common.retry')} />
@@ -251,6 +274,8 @@ export function WarehouseDetailPage() {
     { key: 'zones', label: t('nav.zones'), icon: <Grid3x3 className="h-4 w-4" /> },
     { key: 'slots', label: t('nav.slots'), icon: <Boxes className="h-4 w-4" /> },
     { key: 'clients', label: t('nav.clients'), icon: <Users className="h-4 w-4" /> },
+    ...(canAccess(profile?.role, 'stock') ? [{ key: 'stock' as const, label: t('nav.stock'), icon: <Package className="h-4 w-4" /> }] : []),
+    ...(canAccess(profile?.role, 'gate') ? [{ key: 'gate' as const, label: t('nav.gate'), icon: <Truck className="h-4 w-4" /> }] : []),
   ]
 
   return (
@@ -259,10 +284,15 @@ export function WarehouseDetailPage() {
         title={`${warehouse.code} · ${warehouse.name}`}
         subtitle={place || undefined}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge tone={warehouse.is_active ? 'green' : 'gray'}>
               {warehouse.is_active ? t('common.active') : t('common.inactive')}
             </Badge>
+            {writable && (
+              <Button variant="secondary" icon={<Pencil className="h-4 w-4" />} onClick={() => setEditingWarehouse(true)}>
+                {t('common.edit')}
+              </Button>
+            )}
             <Link to="/warehouses">
               <Button variant="secondary" icon={<ArrowLeft className="h-4 w-4" />}>{t('warehouses.title')}</Button>
             </Link>
@@ -293,6 +323,19 @@ export function WarehouseDetailPage() {
       {tab === 'zones' && <ZonesPage warehouseId={warehouse.id} embedded />}
       {tab === 'slots' && <SlotBuilderPage warehouseId={warehouse.id} embedded />}
       {tab === 'clients' && <WarehouseClientsTab warehouseId={warehouse.id} />}
+      {tab === 'stock' && <StockPage warehouseId={warehouse.id} embedded />}
+      {tab === 'gate' && <GatePage warehouseId={warehouse.id} embedded />}
+
+      {editingWarehouse && (
+        <WarehouseForm
+          open
+          title={t('warehouses.edit')}
+          initial={toFormValues(warehouse)}
+          saving={saveWarehouse.isPending}
+          onClose={() => setEditingWarehouse(false)}
+          onSubmit={(v) => saveWarehouse.mutate(v)}
+        />
+      )}
     </div>
   )
 }

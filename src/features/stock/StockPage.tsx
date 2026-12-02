@@ -96,7 +96,7 @@ function AdjustDialog({ item, newQty, onNewQty, loading, onConfirm, onClose }: {
   )
 }
 
-export function StockPage() {
+export function StockPage({ warehouseId: lockedWarehouseId, embedded = false }: { warehouseId?: string; embedded?: boolean } = {}) {
   const { t, i18n } = useTranslation()
   const lang = i18n.resolvedLanguage
   const { profile } = useAuth()
@@ -110,7 +110,8 @@ export function StockPage() {
   const [tab, setTab] = useState<Tab>('stock')
   const [search, setSearch] = useState('')
   const [clientId, setClientId] = useState('')
-  const [warehouseId, setWarehouseId] = useState('')
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState('')
+  const warehouseId = lockedWarehouseId || selectedWarehouseId
   const [expiryFilter, setExpiryFilter] = useState(false)
   const [transfer, setTransfer] = useState<StockItem | null>(null)
   const [adjust, setAdjust] = useState<StockItem | null>(null)
@@ -162,7 +163,7 @@ export function StockPage() {
 
   const columns = useMemo<ColumnDef<StockItem>[]>(() => [
     ...(!isClient ? [{ id: 'client', header: t('common.client'), accessorFn: (i: StockItem) => clientName.get(i.client_id) ?? '' } satisfies ColumnDef<StockItem>] : []),
-    { id: 'wh', header: t('common.warehouse'), accessorFn: (i: StockItem) => whName.get(i.warehouse_id) ?? '' },
+    ...(!lockedWarehouseId ? [{ id: 'wh', header: t('common.warehouse'), accessorFn: (i: StockItem) => whName.get(i.warehouse_id) ?? '' } satisfies ColumnDef<StockItem>] : []),
     { accessorKey: 'item_name', header: t('common.item'), cell: (c) => <span className="font-medium">{c.getValue<string>()}</span> },
     { accessorKey: 'batch_no', header: t('common.batch'), cell: (c) => c.getValue<string | null>() ?? '—' },
     { accessorKey: 'expiry_date', header: t('common.expiry'), cell: (c) => <ExpiryBadge date={c.getValue<string | null>()} days={windowDays} /> },
@@ -178,7 +179,7 @@ export function StockPage() {
         </div>
       ),
     } satisfies ColumnDef<StockItem>] : []),
-  ], [t, lang, isClient, operate, decide, clientName, whName, windowDays])
+  ], [t, lang, isClient, operate, decide, clientName, whName, windowDays, lockedWarehouseId])
 
   const tabs: [Tab, string][] = [
     ['stock', t('stock.tabStock')],
@@ -188,7 +189,7 @@ export function StockPage() {
 
   return (
     <div>
-      <PageHeader title={t('stock.title')} subtitle={isClient ? t('stock.clientHelp') : undefined} />
+      {!embedded && <PageHeader title={t('stock.title')} subtitle={isClient ? t('stock.clientHelp') : undefined} />}
       <div className="mb-3 flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist">
         {tabs.map(([k, label]) => (
           <button
@@ -214,8 +215,8 @@ export function StockPage() {
               {clients.data?.map((c) => <option key={c.id} value={c.id}>{c.company_name}</option>)}
             </Select>
           )}
-          {(warehouses.data?.length ?? 0) > 1 && (
-            <Select aria-label={t('common.warehouse')} value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="sm:w-48">
+          {!lockedWarehouseId && (warehouses.data?.length ?? 0) > 1 && (
+            <Select aria-label={t('common.warehouse')} value={warehouseId} onChange={(e) => setSelectedWarehouseId(e.target.value)} className="sm:w-48">
               <option value="">{t('dashboard.allWarehouses')}</option>
               {warehouses.data?.map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
             </Select>

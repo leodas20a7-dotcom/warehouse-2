@@ -23,7 +23,7 @@ export const GATE_TONE: Record<GateStatus, 'amber' | 'blue' | 'green' | 'violet'
   AT_GATE: 'amber', UNLOADING: 'blue', RECEIVED: 'green', LOADING: 'blue', DISPATCHED: 'violet', CANCELLED: 'red',
 }
 
-export function GatePage() {
+export function GatePage({ warehouseId: lockedWarehouseId, embedded = false }: { warehouseId?: string; embedded?: boolean } = {}) {
   const { t, i18n } = useTranslation()
   const lang = i18n.resolvedLanguage
   const navigate = useNavigate()
@@ -81,7 +81,10 @@ export function GatePage() {
   const clientName = useMemo(() => new Map((clients.data ?? []).map((c) => [c.id, c.company_name])), [clients.data])
   const active = (warehouses.data ?? []).filter((w) => w.is_active)
   const onlyWarehouse = active.length === 1 ? active[0].id : ''
-  const rows = useMemo(() => (list.data ?? []).filter((g) => (!direction || g.direction === direction) && (!status || g.status === status)), [list.data, direction, status])
+  const rows = useMemo(
+    () => (list.data ?? []).filter((g) => (!lockedWarehouseId || g.warehouse_id === lockedWarehouseId) && (!direction || g.direction === direction) && (!status || g.status === status)),
+    [list.data, lockedWarehouseId, direction, status],
+  )
 
   const columns = useMemo<ColumnDef<GateEntry>[]>(() => [
     { accessorKey: 'gate_pass_no', header: t('gate.passNo'), cell: (c) => <span className="font-mono text-xs">{c.getValue<string | null>()}</span> },
@@ -101,15 +104,17 @@ export function GatePage() {
 
   return (
     <div>
-      <PageHeader
-        title={t('gate.title')}
-        actions={
-          <>
-            <Button className="h-11 text-base" icon={<ArrowDownToLine className="h-5 w-5" />} onClick={() => setForm('INWARD')}>{t('gate.addInward')}</Button>
-            <Button className="h-11 text-base" variant="secondary" icon={<ArrowUpFromLine className="h-5 w-5" />} onClick={() => setForm('OUTWARD')}>{t('gate.addOutward')}</Button>
-          </>
-        }
-      />
+      {!embedded && (
+        <PageHeader
+          title={t('gate.title')}
+          actions={
+            <>
+              <Button className="h-11 text-base" icon={<ArrowDownToLine className="h-5 w-5" />} onClick={() => setForm('INWARD')}>{t('gate.addInward')}</Button>
+              <Button className="h-11 text-base" variant="secondary" icon={<ArrowUpFromLine className="h-5 w-5" />} onClick={() => setForm('OUTWARD')}>{t('gate.addOutward')}</Button>
+            </>
+          }
+        />
+      )}
       <Card>
         <Toolbar>
           <Input placeholder={t('common.search')} value={search} onChange={(e) => setSearch(e.target.value)} className="sm:w-64" aria-label={t('common.search')} />
@@ -121,11 +126,17 @@ export function GatePage() {
             <option value="">{t('common.all')}</option>
             {Constants.public.Enums.gate_status.map((s) => <option key={s} value={s}>{t(`gateStatus.${s}`)}</option>)}
           </Select>
+          {embedded && (
+            <div className="ml-auto flex flex-wrap gap-2">
+              <Button icon={<ArrowDownToLine className="h-4 w-4" />} onClick={() => setForm('INWARD')}>{t('gate.addInward')}</Button>
+              <Button variant="secondary" icon={<ArrowUpFromLine className="h-4 w-4" />} onClick={() => setForm('OUTWARD')}>{t('gate.addOutward')}</Button>
+            </div>
+          )}
         </Toolbar>
         <DataTable data={rows} columns={columns} loading={list.isPending || clients.isPending} error={list.error ? t('common.error') : null}
           onRetry={() => list.refetch()} search={search} filtered={!!direction || !!status} emptyMessage={t('gate.empty')} />
       </Card>
-      {form && <GateEntryForm initial={emptyGate(form, onlyWarehouse)} saving={create.isPending} onClose={() => setForm(null)} onSubmit={(v, lines) => create.mutate({ v, lines })} />}
+      {form && <GateEntryForm initial={emptyGate(form, lockedWarehouseId || onlyWarehouse)} saving={create.isPending} onClose={() => setForm(null)} onSubmit={(v, lines) => create.mutate({ v, lines })} />}
     </div>
   )
 }
